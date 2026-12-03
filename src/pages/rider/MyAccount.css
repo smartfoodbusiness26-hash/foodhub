@@ -1,0 +1,274 @@
+
+.rider-account-page {
+  padding: 28px;
+  color: #1f2937;
+}
+
+.rider-account-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+
+.rider-account-heading h1 {
+  margin: 0 0 6px;
+  font-size: 27px;
+  font-weight: 700;
+}
+
+.rider-account-heading p {
+  margin: 0;
+  color: #6b7280;
+  font-size: 14px;
+}
+
+.rider-account-heading-icon {
+  width: 52px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  background: #eff6ff;
+  color: #2563eb;
+}
+
+.rider-account-profile-card {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+  padding: 22px;
+  margin-bottom: 20px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 13px;
+}
+
+.rider-account-avatar {
+  width: 64px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #dbeafe;
+  color: #1d4ed8;
+  font-size: 21px;
+  font-weight: 700;
+}
+
+.rider-account-profile-card h2 {
+  margin: 0 0 5px;
+  font-size: 19px;
+}
+
+.rider-account-profile-card p {
+  margin: 0 0 8px;
+  color: #6b7280;
+  font-size: 13px;
+}
+
+.rider-account-active {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 20px;
+  background: #dcfce7;
+  color: #15803d;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.rider-account-message {
+  margin-bottom: 18px;
+  padding: 13px 15px;
+  border: 1px solid #bfdbfe;
+  border-radius: 9px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 13px;
+}
+
+.rider-account-card {
+  padding: 23px;
+  margin-bottom: 20px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 13px;
+  box-shadow: 0 2px 7px rgba(0, 0, 0, 0.025);
+}
+
+.rider-account-section-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding-bottom: 19px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid #f0f1f3;
+  color: #2563eb;
+}
+
+.rider-account-section-title h3 {
+  margin: 0 0 5px;
+  color: #1f2937;
+  font-size: 16px;
+}
+
+.rider-account-section-title p {
+  margin: 0;
+  color: #6b7280;
+  font-size: 12px;
+}
+
+.rider-account-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 19px;
+}
+
+.rider-account-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rider-account-field.full-width {
+  grid-column: 1 / -1;
+}
+
+.rider-account-field label {
+  color: #374151;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.rider-account-field input,
+.rider-account-field select {
+  width: 100%;
+  min-width: 0;
+  padding: 12px 13px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  outline: none;
+  background: #fff;
+  color: #374151;
+  font-size: 13px;
+  box-sizing: border-box;
+}
+
+.rider-account-field input:focus,
+.rider-account-field select:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.rider-account-input-icon {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding-left: 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  color: #9ca3af;
+}
+
+.rider-account-input-icon:focus-within {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.rider-account-input-icon input {
+  flex: 1;
+  border: none;
+  outline: none;
+  box-shadow: none;
+}
+
+.rider-account-input-icon input:focus {
+  box-shadow: none;
+}
+
+.rider-password-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 12px;
+  border: none;
+  background: transparent;
+  color: #6b7280;
+  cursor: pointer;
+}
+
+.rider-password-toggle:hover {
+  color: #2563eb;
+}
+
+.rider-account-form-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 20px;
+  margin-top: 20px;
+  border-top: 1px solid #f0f1f3;
+}
+
+.rider-account-save-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 17px;
+  border: none;
+  border-radius: 8px;
+  background: #2563eb;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rider-account-save-button:hover {
+  background: #1d4ed8;
+}
+
+@media (max-width: 768px) {
+  .rider-account-page {
+    padding: 18px;
+  }
+
+  .rider-account-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .rider-account-field.full-width {
+    grid-column: auto;
+  }
+
+  .rider-account-card {
+    padding: 17px;
+  }
+}
+
+@media (max-width: 480px) {
+  .rider-account-heading h1 {
+    font-size: 23px;
+  }
+
+  .rider-account-profile-card {
+    padding: 16px;
+  }
+
+  .rider-account-avatar {
+    width: 52px;
+    height: 52px;
+    font-size: 18px;
+  }
+
+  .rider-account-form-footer {
+    justify-content: stretch;
+  }
+
+  .rider-account-save-button {
+    width: 100%;
+  }
+}

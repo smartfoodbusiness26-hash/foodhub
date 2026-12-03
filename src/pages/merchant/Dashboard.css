@@ -1,0 +1,393 @@
+
+.merchant-dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.merchant-welcome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.merchant-welcome h2 {
+  margin: 0 0 7px;
+  color: #172033;
+  font-size: 24px;
+}
+
+.merchant-welcome p,
+.merchant-panel-header p {
+  margin: 0;
+  color: #7b8494;
+  font-size: 13px;
+}
+
+.merchant-date {
+  padding: 10px 15px;
+  background: #fff;
+  border: 1px solid #e8ebf0;
+  border-radius: 9px;
+  color: #626d7e;
+  font-size: 13px;
+}
+
+.merchant-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 17px;
+}
+
+.merchant-stat-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 21px;
+  background: #fff;
+  border: 1px solid #edf0f4;
+  border-radius: 12px;
+}
+
+.merchant-stat-icon,
+.merchant-quick-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+}
+
+.merchant-stat-icon.green,
+.merchant-quick-icon.green {
+  background: #e8f8ef;
+  color: #159957;
+}
+
+.merchant-stat-icon.blue,
+.merchant-quick-icon.blue {
+  background: #eaf2ff;
+  color: #3478db;
+}
+
+.merchant-stat-icon.orange,
+.merchant-quick-icon.orange {
+  background: #fff2e5;
+  color: #e78a27;
+}
+
+.merchant-stat-icon.purple {
+  background: #f2edff;
+  color: #8356d8;
+}
+
+.merchant-stat-info {
+  min-width: 0;
+}
+
+.merchant-stat-info span {
+  display: block;
+  margin-bottom: 7px;
+  color: #778193;
+  font-size: 12px;
+}
+
+.merchant-stat-info h3 {
+  margin: 0 0 6px;
+  color: #172033;
+  font-size: 23px;
+}
+
+.merchant-stat-info small {
+  color: #8992a1;
+  font-size: 11px;
+}
+
+.merchant-dashboard-grid {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 18px;
+}
+
+.merchant-panel {
+  min-width: 0;
+  padding: 22px;
+  background: #fff;
+  border: 1px solid #edf0f4;
+  border-radius: 12px;
+}
+
+.merchant-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.merchant-panel-header h3 {
+  margin: 0 0 6px;
+  color: #172033;
+  font-size: 16px;
+}
+
+.merchant-period-label {
+  padding: 7px 11px;
+  background: #f5f7fa;
+  border-radius: 7px;
+  color: #657083;
+  font-size: 12px;
+}
+
+.merchant-sales-total {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 23px;
+}
+
+.merchant-sales-total h2 {
+  margin: 0;
+  color: #172033;
+  font-size: 27px;
+}
+
+.merchant-sales-total span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #159957;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.merchant-sales-chart {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+  gap: 15px;
+  height: 155px;
+  padding-top: 10px;
+}
+
+.merchant-chart-column {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  height: 100%;
+}
+
+.merchant-chart-track {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  max-width: 35px;
+  height: 100%;
+  overflow: hidden;
+  background: #f3f5f8;
+  border-radius: 7px;
+}
+
+.merchant-chart-bar {
+  width: 100%;
+  background: #20a66a;
+  border-radius: 7px;
+}
+
+.merchant-chart-column span {
+  color: #8992a1;
+  font-size: 11px;
+}
+
+.merchant-quick-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.merchant-quick-panel .merchant-panel-header {
+  margin-bottom: 10px;
+}
+
+.merchant-quick-action {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 13px 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid #f0f2f5;
+  text-align: left;
+  cursor: pointer;
+}
+
+.merchant-quick-action:last-child {
+  border-bottom: 0;
+}
+
+.merchant-quick-action > span:nth-child(2) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.merchant-quick-action strong {
+  color: #263247;
+  font-size: 13px;
+}
+
+.merchant-quick-action small {
+  color: #8992a1;
+  font-size: 11px;
+}
+
+.merchant-quick-action > svg {
+  color: #9aa3b1;
+}
+
+.merchant-orders-panel {
+  padding-bottom: 10px;
+}
+
+.merchant-view-all {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 11px;
+  background: #eef8f2;
+  border: 0;
+  border-radius: 7px;
+  color: #168b53;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.merchant-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.merchant-orders-table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+
+.merchant-orders-table th {
+  padding: 13px 12px;
+  background: #f8f9fb;
+  color: #7c8798;
+  font-size: 11px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.merchant-orders-table td {
+  padding: 15px 12px;
+  border-bottom: 1px solid #f0f2f5;
+  color: #606c7e;
+  font-size: 12px;
+}
+
+.merchant-orders-table td strong {
+  color: #263247;
+}
+
+.merchant-order-status {
+  display: inline-block;
+  padding: 5px 9px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.merchant-order-status.pending {
+  background: #fff3df;
+  color: #c47a13;
+}
+
+.merchant-order-status.preparing {
+  background: #eaf2ff;
+  color: #3478db;
+}
+
+.merchant-order-status.ready {
+  background: #f2edff;
+  color: #8356d8;
+}
+
+.merchant-order-status.completed {
+  background: #e8f8ef;
+  color: #159957;
+}
+
+.merchant-order-view {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  background: #f3f5f8;
+  border: 0;
+  border-radius: 7px;
+  color: #657083;
+  cursor: pointer;
+}
+
+.merchant-demo-notice {
+  margin: 0;
+  color: #929baa;
+  font-size: 11px;
+  text-align: center;
+}
+
+@media (max-width: 1100px) {
+  .merchant-stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 750px) {
+  .merchant-dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .merchant-welcome {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .merchant-date {
+    width: fit-content;
+  }
+}
+
+@media (max-width: 480px) {
+  .merchant-stats-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .merchant-stat-card {
+    padding: 16px;
+  }
+
+  .merchant-panel {
+    padding: 16px;
+  }
+
+  .merchant-sales-total h2 {
+    font-size: 23px;
+  }
+
+  .merchant-panel-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

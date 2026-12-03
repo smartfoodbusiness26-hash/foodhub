@@ -1,0 +1,22 @@
+name = "foodhub-app"
+main = "worker/index.js"
+compatibility_date = "2026-12-02"
+
+[triggers]
+crons = ["5 16 * * *"]
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "foodhub-production"
+# Replace this development UUID before connecting a remote database.
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "worker/migrations"
+
+[[r2_buckets]]
+binding = "PRIVATE_UPLOADS"
+bucket_name = "foodhub-private-uploads"

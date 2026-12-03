@@ -1,0 +1,370 @@
+
+.rider-history-page {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.rider-history-heading h2 {
+  margin: 0 0 7px;
+  color: #202b3c;
+  font-size: 21px;
+  font-weight: 750;
+}
+
+.rider-history-heading p {
+  margin: 0;
+  color: #8992a1;
+  font-size: 12px;
+}
+
+.rider-history-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.rider-history-stat {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 20px;
+  background: #fff;
+  border: 1px solid #e9edf2;
+  border-radius: 12px;
+}
+
+.rider-history-stat-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 45px;
+  height: 45px;
+  flex-shrink: 0;
+  border-radius: 11px;
+}
+
+.rider-history-stat-icon.green {
+  color: #237b52;
+  background: #eaf6ef;
+}
+
+.rider-history-stat-icon.blue {
+  color: #3476c5;
+  background: #edf4ff;
+}
+
+.rider-history-stat-icon.orange {
+  color: #c47b28;
+  background: #fff5e8;
+}
+
+.rider-history-stat span {
+  color: #8992a1;
+  font-size: 11px;
+}
+
+.rider-history-stat h3 {
+  margin: 5px 0 0;
+  color: #263448;
+  font-size: 21px;
+  font-weight: 750;
+}
+
+.rider-history-panel {
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid #e9edf2;
+  border-radius: 12px;
+}
+
+.rider-history-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 18px 20px;
+  border-bottom: 1px solid #edf0f4;
+}
+
+.rider-history-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 350px;
+  max-width: 100%;
+  padding: 10px 12px;
+  color: #8992a1;
+  background: #f8fafc;
+  border: 1px solid #e9edf2;
+  border-radius: 8px;
+}
+
+.rider-history-search input {
+  width: 100%;
+  color: #344054;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 11px;
+}
+
+.rider-history-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  color: #647184;
+  background: #fff;
+  border: 1px solid #e5eaf0;
+  border-radius: 8px;
+}
+
+.rider-history-filter select {
+  color: #475467;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.rider-history-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.rider-history-table {
+  width: 100%;
+  min-width: 850px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.rider-history-table th {
+  padding: 14px 16px;
+  color: #8992a1;
+  background: #fafbfd;
+  font-size: 10px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.rider-history-table td {
+  padding: 16px;
+  color: #526071;
+  border-top: 1px solid #f0f2f5;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.rider-history-table td strong {
+  display: block;
+  color: #344054;
+  font-size: 11px;
+}
+
+.rider-history-table td small {
+  display: block;
+  margin-top: 5px;
+  color: #8992a1;
+  font-size: 10px;
+}
+
+.rider-history-earnings {
+  color: #237b52 !important;
+  font-weight: 750;
+}
+
+.rider-history-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 9px;
+  color: #237b52;
+  background: #eaf6ef;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.rider-history-view-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  color: #3476c5;
+  background: #edf4ff;
+  border: none;
+  border-radius: 7px;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rider-history-view-button:hover {
+  background: #dceaff;
+}
+
+.rider-history-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 55px 20px;
+  color: #8992a1;
+  text-align: center;
+}
+
+.rider-history-empty h3 {
+  margin: 12px 0 5px;
+  color: #344054;
+  font-size: 15px;
+}
+
+.rider-history-empty p {
+  margin: 0;
+  font-size: 11px;
+}
+
+.rider-history-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(15, 23, 42, 0.5);
+}
+
+.rider-history-modal {
+  width: 100%;
+  max-width: 470px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: 0 20px 60px rgba(15, 23, 42, 0.2);
+}
+
+.rider-history-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 21px;
+  border-bottom: 1px solid #edf0f4;
+}
+
+.rider-history-modal-header h3 {
+  margin: 0 0 5px;
+  color: #263448;
+  font-size: 17px;
+}
+
+.rider-history-modal-header p {
+  margin: 0;
+  color: #8992a1;
+  font-size: 11px;
+}
+
+.rider-history-modal-header button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  color: #647184;
+  background: #f5f7fa;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.rider-history-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+  padding: 22px;
+}
+
+.rider-history-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rider-history-detail span {
+  color: #8992a1;
+  font-size: 10px;
+}
+
+.rider-history-detail strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #344054;
+  font-size: 12px;
+}
+
+.rider-history-detail.earnings {
+  padding: 14px;
+  background: #eaf6ef;
+  border-radius: 9px;
+}
+
+.rider-history-detail.earnings strong {
+  color: #237b52;
+  font-size: 19px;
+}
+
+.rider-history-modal-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  color: #237b52;
+  background: #eaf6ef;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.rider-history-close-button {
+  width: calc(100% - 44px);
+  min-height: 40px;
+  margin: 0 22px 22px;
+  color: #fff;
+  background: #237b52;
+  border: none;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@media (max-width: 850px) {
+  .rider-history-stats {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 550px) {
+  .rider-history-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+    padding: 14px;
+  }
+
+  .rider-history-search {
+    width: 100%;
+  }
+
+  .rider-history-filter {
+    width: fit-content;
+  }
+
+  .rider-history-stat {
+    padding: 15px;
+  }
+}

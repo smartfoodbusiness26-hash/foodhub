@@ -1,0 +1,388 @@
+
+/* ========================================
+   FOODHUB MERCHANT PORTAL
+   Main Layout Styling
+======================================== */
+
+.merchant-layout {
+  display: flex;
+  min-height: 100vh;
+  background: #f5f7fb;
+  color: #172033;
+}
+
+/* SIDEBAR */
+
+.merchant-sidebar {
+  width: 260px;
+  min-width: 260px;
+  background: #ffffff;
+  border-right: 1px solid #e8ebf1;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  z-index: 100;
+  transition: transform 0.25s ease;
+}
+
+.merchant-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 24px 20px;
+  border-bottom: 1px solid #edf0f4;
+}
+
+.merchant-brand-icon {
+  width: 39px;
+  height: 39px;
+  background: #2563eb;
+  color: #ffffff;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 23px;
+  font-weight: 800;
+}
+
+.merchant-brand h2 {
+  font-size: 20px;
+  font-weight: 800;
+  color: #172033;
+  margin: 0;
+}
+
+.merchant-brand span {
+  display: block;
+  color: #929bad;
+  font-size: 9px;
+  letter-spacing: 1.2px;
+  font-weight: 700;
+  margin-top: 3px;
+}
+
+.merchant-mobile-close {
+  display: none;
+  margin-left: auto;
+  border: none;
+  background: transparent;
+  color: #667085;
+  cursor: pointer;
+}
+
+/* RESTAURANT CARD */
+
+.merchant-store-card {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin: 20px 14px;
+  padding: 13px;
+  border-radius: 10px;
+  background: #f5f7fb;
+}
+
+.merchant-store-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  background: #e0eaff;
+  color: #2563eb;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 17px;
+}
+
+.merchant-store-card strong {
+  display: block;
+  font-size: 13px;
+  color: #344054;
+}
+
+.merchant-store-card span {
+  display: block;
+  font-size: 11px;
+  color: #929bad;
+  margin-top: 4px;
+}
+
+/* NAVIGATION */
+
+.merchant-sidebar-label {
+  padding: 0 20px;
+  margin: 8px 0 12px;
+  color: #a0a7b5;
+  font-size: 10px;
+  letter-spacing: 1px;
+  font-weight: 700;
+}
+
+.merchant-navigation {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 0 12px;
+}
+
+.merchant-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 13px;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  color: #667085;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.merchant-nav-item:hover {
+  background: #f5f7fb;
+  color: #2563eb;
+}
+
+.merchant-nav-item.active {
+  background: #edf4ff;
+  color: #2563eb;
+}
+
+.merchant-nav-item svg {
+  flex-shrink: 0;
+}
+
+/* SIDEBAR FOOTER */
+
+.merchant-sidebar-footer {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 18px;
+  margin-top: auto;
+  border-top: 1px solid #edf0f4;
+}
+
+.merchant-user-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #dbeafe;
+  color: #2563eb;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+}
+
+.merchant-sidebar-footer strong {
+  display: block;
+  font-size: 12px;
+  color: #344054;
+}
+
+.merchant-sidebar-footer span {
+  display: block;
+  font-size: 11px;
+  color: #929bad;
+  margin-top: 4px;
+}
+
+/* MAIN AREA */
+
+.merchant-main {
+  flex: 1;
+  min-width: 0;
+  margin-left: 260px;
+}
+
+.merchant-topbar {
+  height: 82px;
+  padding: 0 30px;
+  background: #ffffff;
+  border-bottom: 1px solid #e8ebf1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.merchant-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.merchant-topbar-left h1 {
+  font-size: 19px;
+  font-weight: 700;
+  color: #172033;
+  margin: 0;
+}
+
+.merchant-topbar-left p {
+  font-size: 12px;
+  color: #929bad;
+  margin-top: 5px;
+}
+
+.merchant-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+
+.merchant-notification-button {
+  position: relative;
+  width: 39px;
+  height: 39px;
+  border: 1px solid #e8ebf1;
+  background: #ffffff;
+  border-radius: 9px;
+  color: #667085;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.merchant-notification-button span {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  background: #ef4444;
+  border-radius: 50%;
+  top: 8px;
+  right: 8px;
+}
+
+.merchant-profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.merchant-profile strong {
+  display: block;
+  font-size: 12px;
+  color: #344054;
+}
+
+.merchant-profile span {
+  display: block;
+  font-size: 11px;
+  color: #929bad;
+  margin-top: 4px;
+}
+
+.merchant-profile > svg {
+  color: #929bad;
+}
+
+.merchant-mobile-menu {
+  display: none;
+  border: none;
+  background: transparent;
+  color: #344054;
+  cursor: pointer;
+}
+
+/* CONTENT */
+
+.merchant-content {
+  padding: 28px 30px;
+  min-height: calc(100vh - 82px);
+}
+
+.merchant-placeholder {
+  background: #ffffff;
+  padding: 35px;
+  border: 1px solid #e8ebf1;
+  border-radius: 12px;
+}
+
+.merchant-placeholder h2 {
+  font-size: 21px;
+  margin-bottom: 10px;
+}
+
+.merchant-placeholder p {
+  color: #929bad;
+  font-size: 13px;
+}
+
+/* MOBILE OVERLAY */
+
+.merchant-overlay {
+  display: none;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 900px) {
+  .merchant-sidebar {
+    transform: translateX(-100%);
+  }
+
+  .merchant-sidebar.merchant-sidebar-open {
+    transform: translateX(0);
+  }
+
+  .merchant-main {
+    margin-left: 0;
+  }
+
+  .merchant-mobile-menu {
+    display: flex;
+  }
+
+  .merchant-mobile-close {
+    display: flex;
+  }
+
+  .merchant-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.4);
+    z-index: 90;
+  }
+}
+
+@media (max-width: 600px) {
+  .merchant-topbar {
+    height: 72px;
+    padding: 0 15px;
+  }
+
+  .merchant-topbar-left h1 {
+    font-size: 16px;
+  }
+
+  .merchant-topbar-left p {
+    font-size: 10px;
+  }
+
+  .merchant-topbar-right {
+    gap: 10px;
+  }
+
+  .merchant-profile > div:not(.merchant-user-avatar),
+  .merchant-profile > svg {
+    display: none;
+  }
+
+  .merchant-content {
+    padding: 18px 14px;
+  }
+}
