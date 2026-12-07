@@ -1,6 +1,6 @@
 # FoodHub
 
-FoodHub is a React/Vite ordering and restaurant operations app with a Cloudflare Workers + D1 backend. Customer ordering/history, merchant order management, rider delivery, billing, menu, store settings, rider invitations, and payment review use tenant-scoped APIs when demo mode is disabled. Some administrative onboarding and reporting flows remain demonstration-only.
+FoodHub is a React/Vite ordering and restaurant operations app. Cloudflare Workers serves the built website; Supabase Edge Functions, Postgres, and private Storage handle the app backend. Customer ordering/history, merchant order management, rider delivery, billing, menu, store settings, restaurant and user administration, rider invitations, and payment review use APIs when demo mode is disabled. Administrative reports and some system settings remain demonstration-only.
 
 ## Run the interface locally
 
@@ -18,48 +18,43 @@ In development, demo sign-in is enabled by default:
 | Rider | `rider@foodhub.com` | `rider123` |
 | Customer | `customer@foodhub.com` | `customer123` |
 
-Set `VITE_FOODHUB_DEMO_MODE=false` to disable the demo sign-in in a local development session. Production builds always use the Worker authentication endpoint and never include demo accounts.
-
-To work against the Worker locally, apply the migrations and start Wrangler in one terminal, then run Vite in another:
-
-```powershell
-npx wrangler d1 migrations apply foodhub-production --local
-npx wrangler d1 execute foodhub-production --local --file worker/seed-local.sql
-npm run build
-npx wrangler dev
-```
+Set `VITE_FOODHUB_DEMO_MODE=false` to disable the demo sign-in in a local development session. Production builds always use the Supabase Edge Function authentication endpoint and never include demo accounts.
 
 ```powershell
 $env:VITE_FOODHUB_DEMO_MODE = "false"
 npm run dev
 ```
 
-Vite proxies `/api` to the local Worker on port 8787. The local-only seed creates the Hungry Fork store and four demo users; never apply it to a remote database. It uses the same demo emails and passwords listed above.
+Copy `.env.example` to `.env.local` and set `VITE_SUPABASE_PUBLISHABLE_KEY` to the project's publishable key to test the production API locally. The key is designed for browser use; never put the Supabase secret key or database password in a `VITE_` variable. The app sends API requests to the Supabase function at the configured project URL.
 
 To walk through ordering, delivery, and fee accrual, use separate browser profiles for the customer, merchant, and rider accounts. Place a cash-on-delivery order as the customer, accept it and mark it ready as the merchant, assign the seeded rider under **Delivery & Riders**, then accept, pick up, and deliver it from the rider portal. Confirm completion from the merchant order screen; the local fixture records the 1% fee in D1. The customer and merchant screens refresh status periodically.
 
-## Cloudflare deployment foundation
+## Production architecture and deployment
 
-`worker/index.js` provides health, authentication, one-time rider invitations, public menu and menu-image delivery, customer order creation/history, merchant menu and store settings, merchant order/rider management, and rider delivery updates. Mutating API requests enforce same-origin checks; login failures are rate-limited in D1. Sessions use random opaque tokens; only SHA-256 token hashes are stored in D1. Password hashes use PBKDF2-HMAC-SHA-256. The UI uses secure, same-site, HTTP-only cookies. Order creation verifies current menu prices and availability in D1, calculates totals in integer centavos, scopes customer/merchant/rider queries, and uses idempotency keys to prevent duplicate submissions. Delivery and completion status changes are audited. The order-completion trigger inserts the 1% fee and billing/platform audit records atomically with the merchant completion update; it requires a delivered assignment and an active billing period.
+`worker/static.js` is the only Cloudflare Worker entry point. It returns built static assets and security headers. It has no database binding, API routes, or database secrets. The Supabase Edge Function source is in `supabase/functions/foodhub-api/`; it connects to Postgres using Supabase's injected `SUPABASE_DB_URL` and serves the app API. The database schema is in `supabase/migrations/202612050001_foodhub_schema.sql`. The private bucket is `foodhub-private-uploads`.
 
-The `worker/migrations` directory contains the consolidated D1 core and billing schemas, session/order idempotency migrations, the completion-fee trigger, the locked billing-scheduler identity, payment support, archived menu items, login throttling, and rider invitations. The Worker runs a scheduled billing cycle job at 00:05 Asia/Manila, with an authenticated administrator endpoint at `POST /api/admin/billing/run` for manual processing. Cycle dates use the subscription activation day, clamped to each month's last day; service periods use an exclusive end date. Invoices are issued in advance on activation anniversaries, combine the next month's subscription charge with accrued fees from the period just closed, and apply the configured five-calendar-day grace period. The merchant billing page reads invoices from D1 outside demo mode, accepts exact invoice payments with private R2 receipt uploads, and shows review status. Administrators configure the GCash destination in **System Settings** and can inspect submissions in **Payment Verification**; approval requires an explicit confirmation that the actual GCash transaction was independently checked. Merchant menu and store settings are tenant-scoped; menu images and payment receipts are validated and stored in private R2. `worker/seed-local.sql` is fixture data for local development only; its broad open billing period is not a production billing cycle. Set `VITE_FOODHUB_STORE_SLUG` to the active tenant slug when building the storefront; the default is `the-hungry-fork`. The source-of-truth architecture notes remain in `../foodhub_complete_package/foodhub_foundation_v1/ARCHITECTURE.md`.
+The function uses opaque session tokens (only token hashes are stored), PBKDF2 password hashes, same-origin mutation checks, login throttling, tenant-scoped APIs, and private signed storage links. Browser session tokens stay in `sessionStorage` for the current tab. The Storage key is read only inside the Edge Function from Supabase's injected secret-key map; it must never be added to frontend configuration or committed. Keep the browser publishable key in `.env.local` as `VITE_SUPABASE_PUBLISHABLE_KEY` for local builds. Configure `APP_ORIGIN` as `https://foodhub-app.smartfoodbusiness26.workers.dev` in Supabase Function Secrets if the public hostname changes. Supabase's Data API is disabled, so browser database access is closed; `202612050002_enable_foodhub_rls.sql` explicitly enables RLS on the SQL-created tables as defense in depth. The Edge Function uses the server database connection and enforces user and tenant permissions in its API routes. If the Data API is ever turned on later, it will also need carefully designed RLS policies and grants.
 
-To deploy, create a Cloudflare D1 database and private R2 bucket, replace `database_id` in `wrangler.toml`, configure `APP_ORIGIN` for the canonical app origin, then run from this directory:
+The daily billing scheduler from the previous Cloudflare Worker has not yet been moved. Until a Supabase scheduled job is configured, administrators can run billing from the app's `POST /api/admin/billing/run` endpoint, but automatic monthly invoice generation and overdue suspension are not active. Do not treat billing as production-ready until that scheduler is restored.
+
+Build and deploy the site to Cloudflare with:
 
 ```powershell
-npx wrangler d1 migrations apply foodhub-production --remote
 npm run build
 npx wrangler deploy
 ```
 
-Before creating production accounts, generate a PBKDF2 password hash outside the browser and insert the user and role membership into D1. Never store a plaintext password or use the demo credentials in production. Configure Cloudflare account access and review the database backup and restore process before launch.
+The Supabase function can be deployed through the Supabase Dashboard by uploading the prepared `deployment/foodhub-api-dashboard.zip` in **Edge Functions → Deploy a new function → Via Editor**. Set its name to `foodhub-api`, disable gateway JWT verification (the app uses its own opaque sessions), and deploy. The project configuration also sets `verify_jwt = false` for CLI deployments.
+
+The D1 database and old Worker implementation are no longer part of the live architecture. The old migration files remain in `worker/migrations` as conversion history; use the Supabase Postgres migration for production. The initial administrator must be inserted into Supabase Postgres, not D1, before production sign-in.
 
 ## Remaining work before taking real orders
 
-- Finish administrator restaurant onboarding and merchant account invitations; existing restaurant and user administration pages still include demo workflows. Rider invitations currently create a one-time link for the merchant to deliver to the rider out of band.
-- Add audited billing adjustments and expose the suspension/reactivation state more clearly across the merchant portal.
-- Add merchant password reset and invitation flows, and decide how GCash destination changes and account recovery are operationally approved.
-- Complete operational setup: production secrets and origin allowlist, D1 backup/restore, monitoring and alerting, domain and cookie review, and migration recovery rehearsal.
-- Run the API and browser-flow test plan against local D1 and a staging deployment before launch.
+- Add invitation revocation and link delivery/tracking. Administrators can renew pending merchant and rider setup links, and can issue one-time merchant password reset links; all links still require secure out-of-band delivery.
+- Administrators can view invoices and apply audited adjustments to eligible invoices. The merchant billing page surfaces suspended storefront and subscription states.
+- Add email delivery or a self-service password recovery request path, and decide how GCash destination changes and account recovery are operationally approved.
+- Move the billing scheduler to Supabase Cron and configure monitoring, backup/restore, and domain review.
+- Recreate the initial administrator in Supabase Postgres and complete sign-in, ordering, merchant, rider, and payment review flows before launch.
+- Run the API and browser-flow verification against a staging deployment before launch.
 
 Until the remaining workflows are implemented and reviewed, do not launch publicly or collect real customer data. A receipt image is never proof of payment; verify the actual GCash transaction independently.

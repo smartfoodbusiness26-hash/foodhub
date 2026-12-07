@@ -33,9 +33,12 @@ export default function LiveDeliveryManagement() {
   }, []);
 
   useEffect(() => {
-    refresh();
+    const initialLoad = window.setTimeout(refresh, 0);
     const timer = window.setInterval(refresh, 20000);
-    return () => window.clearInterval(timer);
+    return () => {
+      window.clearTimeout(initialLoad);
+      window.clearInterval(timer);
+    };
   }, [refresh]);
 
   async function assign(orderId) {

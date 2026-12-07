@@ -5,7 +5,6 @@ import { MapPin, ExternalLink, Info } from "lucide-react";
 function RestaurantMap({
   latitude = "",
   longitude = "",
-  onLocationChange,
 }) {
   const [mapReady] = useState(false);
 

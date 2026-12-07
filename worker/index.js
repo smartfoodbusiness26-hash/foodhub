@@ -1,3 +1,5 @@
+import { createPostgresDatabase } from "./postgres.js";
+
 const SESSION_DAYS = 14;
 const COOKIE_NAME = "foodhub_session";
 
@@ -21,6 +23,60 @@ const toHex = (bytes) => [...new Uint8Array(bytes)].map((value) => value.toStrin
 
 async function digest(value) {
   return toHex(await crypto.subtle.digest("SHA-256", encoder.encode(value)));
+}
+
+function supabaseBucketUrl(env) {
+  const base = String(env.SUPABASE_URL || "").replace(/\/+$/, "");
+  const bucket = String(env.SUPABASE_STORAGE_BUCKET || "foodhub-private-uploads");
+  if (!base || !env.SUPABASE_SERVICE_ROLE_KEY) throw new Error("Supabase Storage is not configured.");
+  const origin = new URL(base);
+  if (origin.protocol !== "https:") throw new Error("Supabase Storage URL must use HTTPS.");
+  return `${base}/storage/v1/object/${encodeURIComponent(bucket)}`;
+}
+
+function supabaseObjectUrl(env, key) {
+  const objectPath = key.split("/").map(encodeURIComponent).join("/");
+  return `${supabaseBucketUrl(env)}/${objectPath}`;
+}
+
+function supabaseStorageHeaders(env, extra = {}) {
+  const key = env.SUPABASE_SERVICE_ROLE_KEY;
+  const headers = { apikey: key, ...extra };
+  // New Supabase secret keys are API keys, not JWT bearer tokens.
+  if (!key.startsWith("sb_secret_")) headers.authorization = `Bearer ${key}`;
+  return headers;
+}
+
+async function putPrivateObject(env, key, body, contentType) {
+  const response = await fetch(supabaseObjectUrl(env, key), {
+    method: "POST",
+    headers: supabaseStorageHeaders(env, {
+      "content-type": contentType || "application/octet-stream",
+      "x-upsert": "false",
+    }),
+    body,
+  });
+  if (!response.ok) throw new Error(`Supabase Storage upload failed (${response.status}).`);
+}
+
+async function getPrivateObject(env, key) {
+  const response = await fetch(supabaseObjectUrl(env, key), {
+    headers: supabaseStorageHeaders(env),
+  });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`Supabase Storage download failed (${response.status}).`);
+  return { body: response.body, httpMetadata: { contentType: response.headers.get("content-type") } };
+}
+
+async function deletePrivateObject(env, key) {
+  const response = await fetch(supabaseBucketUrl(env), {
+    method: "DELETE",
+    headers: supabaseStorageHeaders(env, {
+      "content-type": "application/json",
+    }),
+    body: JSON.stringify({ prefixes: [key] }),
+  });
+  if (!response.ok && response.status !== 404) throw new Error(`Supabase Storage delete failed (${response.status}).`);
 }
 
 function cookieValue(request, name) {
@@ -90,11 +146,11 @@ async function loadOrder(env, orderId, tenantId) {
     SELECT id, product_id, product_name_snapshot AS name,
       unit_price_minor AS price_minor, quantity, line_total_minor
     FROM order_items WHERE order_id = ? AND tenant_id = ?
-    ORDER BY rowid
+    ORDER BY id
   `).bind(orderId, tenantId).all();
   const delivery = await env.DB.prepare(`
     SELECT status FROM delivery_assignments WHERE order_id = ? AND tenant_id = ?
-    ORDER BY created_at DESC, rowid DESC LIMIT 1
+    ORDER BY created_at DESC, id DESC LIMIT 1
   `).bind(orderId, tenantId).first();
   const fee = await env.DB.prepare(`
     SELECT id, fee_rate_bps, fee_amount_minor, completed_at, status
@@ -342,6 +398,7 @@ async function processBillingCycles(env, today = manilaDate()) {
 
 async function merchantBilling(env, user) {
   if (user.role !== "merchant" || !user.tenant_id) return error("Merchant access required.", 403);
+  const tenant = await env.DB.prepare("SELECT status FROM tenants WHERE id = ?").bind(user.tenant_id).first();
   const subscription = await env.DB.prepare(`
     SELECT s.id, s.status, s.activated_at, s.anchor_day, s.current_period_start,
       s.current_period_end, s.grace_period_days, plan.name AS plan_name,
@@ -363,7 +420,7 @@ async function merchantBilling(env, user) {
   for (const invoice of invoices) {
     const { results: items } = await env.DB.prepare(`
       SELECT item_type, description, amount_minor FROM invoice_items
-      WHERE invoice_id = ? AND tenant_id = ? ORDER BY rowid
+      WHERE invoice_id = ? AND tenant_id = ? ORDER BY id
     `).bind(invoice.id, user.tenant_id).all();
     const payment = await env.DB.prepare(`
       SELECT ps.id, ps.amount_minor, ps.reference_number, ps.payment_date,
@@ -378,7 +435,7 @@ async function merchantBilling(env, user) {
       receiptUrl: `/api/merchant/billing/payments/${payment.id}/receipt`,
     } : null });
   }
-  return json({ subscription: subscription || null, paymentSettings: paymentSettings || null, invoices: withItems });
+  return json({ subscription: subscription || null, tenantStatus: tenant?.status || null, paymentSettings: paymentSettings || null, invoices: withItems });
 }
 
 async function adminBillingSettings(request, env, user, update = false) {
@@ -430,6 +487,18 @@ async function adminSubscriptions(env, user) {
     ORDER BY t.name
   `).all();
   return json({ subscriptions: results });
+}
+
+async function adminInvoices(env, user) {
+  if (user.role !== "admin") return error("Platform administrator access required.", 403);
+  const { results } = await env.DB.prepare(`
+    SELECT i.id,i.tenant_id,i.invoice_number,i.billing_period_start,i.billing_period_end,
+      i.due_at,i.total_minor,i.adjustments_minor,i.status,t.name AS restaurant,
+      EXISTS (SELECT 1 FROM payment_submissions ps WHERE ps.invoice_id = i.id AND ps.status = 'pending') AS has_pending_payment
+    FROM invoices i JOIN tenants t ON t.id = i.tenant_id
+    ORDER BY i.created_at DESC LIMIT 200
+  `).all();
+  return json({ invoices: results });
 }
 
 async function adjustInvoice(request, env, user, invoiceId) {
@@ -557,10 +626,7 @@ async function submitInvoicePayment(request, env, user, invoiceId) {
   const submissionId = uuid();
   const receiptKey = `${user.tenant_id}/billing-receipts/${submissionId}.${extension}`;
   const now = new Date().toISOString();
-  await env.PRIVATE_UPLOADS.put(receiptKey, bytes, {
-    httpMetadata: { contentType: file.type },
-    customMetadata: { tenantId: user.tenant_id, paymentSubmissionId: submissionId },
-  });
+  await putPrivateObject(env, receiptKey, bytes, file.type);
 
   try {
     const result = await env.DB.batch([
@@ -580,11 +646,11 @@ async function submitInvoicePayment(request, env, user, invoiceId) {
       `).bind(uuid(), user.tenant_id, user.id, now, submissionId),
     ]);
     if (!result[0].meta.changes) {
-      await env.PRIVATE_UPLOADS.delete(receiptKey);
+      await deletePrivateObject(env, receiptKey);
       return error("This invoice changed or already has a pending payment. Refresh and try again.", 409);
     }
   } catch (cause) {
-    await env.PRIVATE_UPLOADS.delete(receiptKey);
+    await deletePrivateObject(env, receiptKey);
     if (String(cause?.message || "").includes("payment_submissions.payment_method, payment_submissions.reference_number")) {
       return error("That GCash reference number has already been submitted.", 409);
     }
@@ -673,7 +739,7 @@ async function paymentReceipt(env, user, paymentId) {
   if (user.role !== "admin" && !(user.role === "merchant" && user.tenant_id === payment.tenant_id)) {
     return error("Payment receipt access denied.", 403);
   }
-  const object = await env.PRIVATE_UPLOADS.get(payment.receipt_object_key);
+  const object = await getPrivateObject(env, payment.receipt_object_key);
   if (!object) return error("Receipt file not found.", 404);
   return new Response(object.body, { headers: {
     "content-type": object.httpMetadata?.contentType || "application/octet-stream",
@@ -787,7 +853,7 @@ async function uploadMenuImage(request, env, user) {
   if (!validMenuImage(file, bytes)) return error("Image must be a valid JPEG, PNG, or WebP file.", 400);
   const extension = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" }[file.type];
   const key = `${user.tenant_id}/menu/${uuid()}.${extension}`;
-  await env.PRIVATE_UPLOADS.put(key, bytes, { httpMetadata: { contentType: file.type } });
+  await putPrivateObject(env, key, bytes, file.type);
   return json({ imageObjectKey: key }, 201);
 }
 
@@ -796,7 +862,7 @@ async function merchantMenuImage(env, user, productId) {
   const product = await env.DB.prepare("SELECT image_object_key FROM products WHERE id = ? AND tenant_id = ? AND archived_at IS NULL")
     .bind(productId, user.tenant_id).first();
   if (!product?.image_object_key) return error("Menu image not found.", 404);
-  const object = await env.PRIVATE_UPLOADS.get(product.image_object_key);
+  const object = await getPrivateObject(env, product.image_object_key);
   if (!object) return error("Menu image not found.", 404);
   return new Response(object.body, { headers: {
     "content-type": object.httpMetadata?.contentType || "application/octet-stream",
@@ -812,7 +878,7 @@ async function publicMenuImage(env, slug, productId) {
       AND p.is_available = 1 AND p.archived_at IS NULL
   `).bind(slug, productId).first();
   if (!row?.image_object_key) return error("Menu image not found.", 404);
-  const object = await env.PRIVATE_UPLOADS.get(row.image_object_key);
+  const object = await getPrivateObject(env, row.image_object_key);
   if (!object) return error("Menu image not found.", 404);
   return new Response(object.body, { headers: {
     "content-type": object.httpMetadata?.contentType || "application/octet-stream",
@@ -1107,7 +1173,7 @@ async function loadDelivery(env, assignmentId) {
   if (!delivery) return null;
   const { results: items } = await env.DB.prepare(`
     SELECT product_name_snapshot AS name, quantity, unit_price_minor AS price_minor
-    FROM order_items WHERE order_id = ? AND tenant_id = ? ORDER BY rowid
+    FROM order_items WHERE order_id = ? AND tenant_id = ? ORDER BY id
   `).bind(delivery.order_id, delivery.tenant_id).all();
   const statusNames = { assigned: "Assigned", accepted: "Accepted", picked_up: "Picked Up", delivered: "Delivered", failed: "Failed", cancelled: "Cancelled" };
   return {
@@ -1140,7 +1206,7 @@ async function merchantDeliveries(env, user) {
     LEFT JOIN delivery_assignments da ON da.id = (
       SELECT recent.id FROM delivery_assignments recent
       WHERE recent.order_id = o.id AND recent.tenant_id = o.tenant_id
-      ORDER BY recent.created_at DESC, recent.rowid DESC LIMIT 1
+      ORDER BY recent.created_at DESC, recent.id DESC LIMIT 1
     )
     WHERE o.tenant_id = ? AND o.status IN ('ready_for_pickup','out_for_delivery','completed')
     ORDER BY o.created_at DESC LIMIT 100
@@ -1464,6 +1530,64 @@ async function acceptMerchantInvitation(request, env) {
   });
 }
 
+async function createMerchantPasswordReset(request, env, admin, userId) {
+  if (admin.role !== "admin") return error("Platform administrator access required.", 403);
+  const account = await env.DB.prepare(`
+    SELECT u.id,u.account_status,tm.tenant_id
+    FROM users u JOIN tenant_memberships tm ON tm.user_id = u.id
+    WHERE u.id = ? AND tm.membership_status = 'active'
+    LIMIT 1
+  `).bind(userId).first();
+  if (!account || account.account_status !== "active") return error("Only active merchant accounts can receive a password reset link.", 409);
+
+  const token = `${crypto.randomUUID()}${crypto.randomUUID().replaceAll("-", "")}`;
+  const tokenHash = await digest(token);
+  const now = new Date().toISOString();
+  const expiresAt = new Date(Date.now() + 7 * 86400000).toISOString();
+  const resetId = uuid();
+  await env.DB.batch([
+    env.DB.prepare("UPDATE password_reset_invitations SET expires_at = ? WHERE user_id = ? AND accepted_at IS NULL")
+      .bind(now, userId),
+    env.DB.prepare("INSERT INTO password_reset_invitations (id,user_id,token_hash,expires_at,created_by,created_at) VALUES (?,?,?,?,?,?)")
+      .bind(resetId, userId, tokenHash, expiresAt, admin.id, now),
+    env.DB.prepare("INSERT INTO platform_audit_logs (id,tenant_id,actor_user_id,action,entity_type,entity_id,details_json,created_at) VALUES (?,?,?,'merchant.password_reset_link_issued','user',?,?,?)")
+      .bind(uuid(), account.tenant_id, admin.id, userId, JSON.stringify({ resetId, expiresAt }), now),
+  ]);
+  const origin = String(env.APP_ORIGIN || request.headers.get("origin") || new URL(request.url).origin).split(",")[0].trim();
+  return json({ reset: { expiresAt, resetUrl: `${origin}/#passwordReset=${encodeURIComponent(token)}` } }, 201);
+}
+
+async function acceptPasswordReset(request, env) {
+  const body = await readJson(request);
+  const token = typeof body?.token === "string" ? body.token : "";
+  const password = typeof body?.password === "string" ? body.password : "";
+  if (!token || token.length > 100 || password.length < 12 || password.length > 1024) return error("Use the reset link and choose a password with at least 12 characters.", 400);
+  const now = new Date().toISOString();
+  const tokenHash = await digest(token);
+  const reset = await env.DB.prepare(`
+    SELECT r.id,r.user_id,tm.tenant_id
+    FROM password_reset_invitations r JOIN users u ON u.id = r.user_id
+    JOIN tenant_memberships tm ON tm.user_id = u.id AND tm.membership_status = 'active'
+    WHERE r.token_hash = ? AND r.accepted_at IS NULL AND r.expires_at > ? AND u.account_status = 'active'
+    LIMIT 1
+  `).bind(tokenHash, now).first();
+  if (!reset) return error("This password reset link has expired or was already used.", 410);
+  const passwordHash = await createPasswordHash(password);
+  const result = await env.DB.batch([
+    env.DB.prepare("UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ? AND account_status = 'active'")
+      .bind(passwordHash, now, reset.user_id),
+    env.DB.prepare("UPDATE password_reset_invitations SET accepted_at = ? WHERE id = ? AND token_hash = ? AND accepted_at IS NULL AND expires_at > ?")
+      .bind(now, reset.id, tokenHash, now),
+    env.DB.prepare("DELETE FROM user_sessions WHERE user_id = ?").bind(reset.user_id),
+    env.DB.prepare(`
+      INSERT INTO platform_audit_logs (id,tenant_id,actor_user_id,action,entity_type,entity_id,details_json,created_at)
+      VALUES (?,?,?,'merchant.password_reset_completed','user',?,?,?)
+    `).bind(uuid(), reset.tenant_id, reset.user_id, reset.user_id, JSON.stringify({ resetId: reset.id }), now),
+  ]);
+  if (!result[0].meta.changes) return error("This password reset link has expired or was already used.", 410);
+  return json({ ok: true });
+}
+
 async function adminTenants(env, user) {
   if (user.role !== "admin") return error("Platform administrator access required.", 403);
   const { results } = await env.DB.prepare(`
@@ -1479,6 +1603,110 @@ async function adminTenants(env, user) {
     ORDER BY t.created_at DESC
   `).all();
   return json({ restaurants: results });
+}
+
+async function adminUsers(env, user) {
+  if (user.role !== "admin") return error("Platform administrator access required.", 403);
+  const { results } = await env.DB.prepare(`
+    SELECT u.id,u.full_name,u.email,u.phone,u.created_at,
+      CASE WHEN pa.user_id IS NOT NULL THEN 'admin'
+           WHEN rp.user_id IS NOT NULL THEN 'rider'
+           WHEN EXISTS (SELECT 1 FROM tenant_memberships member WHERE member.user_id = u.id) THEN 'merchant'
+           ELSE 'customer' END AS role,
+      COALESCE(t.name, CASE WHEN pa.user_id IS NOT NULL THEN 'FoodHub Platform' ELSE NULL END) AS organization,
+      CASE WHEN u.account_status = 'active' THEN 'active'
+           WHEN u.account_status = 'locked' THEN 'locked'
+           WHEN EXISTS (SELECT 1 FROM merchant_invitations i WHERE i.user_id = u.id AND i.accepted_at IS NULL)
+             OR EXISTS (SELECT 1 FROM rider_invitations i WHERE i.user_id = u.id AND i.accepted_at IS NULL)
+             THEN 'pending'
+           ELSE 'inactive' END AS status
+    FROM users u
+    LEFT JOIN platform_admins pa ON pa.user_id = u.id
+    LEFT JOIN rider_profiles rp ON rp.user_id = u.id
+    LEFT JOIN (
+      SELECT user_id, MIN(tenant_id) AS tenant_id FROM tenant_memberships WHERE role = 'owner' GROUP BY user_id
+    ) tm ON tm.user_id = u.id
+    LEFT JOIN tenants t ON t.id = COALESCE(tm.tenant_id, rp.tenant_id)
+    ORDER BY u.created_at DESC, u.email COLLATE NOCASE
+  `).all();
+  return json({ users: results });
+}
+
+async function updateAdminUserStatus(request, env, actor, userId) {
+  if (actor.role !== "admin") return error("Platform administrator access required.", 403);
+  const body = await readJson(request);
+  const status = body?.status;
+  if (!["active", "inactive"].includes(status)) return error("Choose active or inactive account status.", 400);
+  const target = await env.DB.prepare(`
+    SELECT u.id,u.account_status,pa.user_id AS admin_id,
+      EXISTS (SELECT 1 FROM tenant_memberships tm WHERE tm.user_id = u.id) AS is_merchant,
+      EXISTS (SELECT 1 FROM rider_profiles rp WHERE rp.user_id = u.id) AS is_rider,
+      EXISTS (SELECT 1 FROM merchant_invitations i WHERE i.user_id = u.id AND i.accepted_at IS NULL) OR
+      EXISTS (SELECT 1 FROM rider_invitations i WHERE i.user_id = u.id AND i.accepted_at IS NULL) AS has_pending_invitation,
+      EXISTS (
+        SELECT 1 FROM delivery_assignments da JOIN rider_profiles rp ON rp.id = da.rider_profile_id
+        WHERE rp.user_id = u.id AND da.status IN ('assigned','accepted','picked_up')
+      ) AS has_active_delivery
+    FROM users u LEFT JOIN platform_admins pa ON pa.user_id = u.id WHERE u.id = ?
+  `).bind(userId).first();
+  if (!target) return error("User not found.", 404);
+  if (target.admin_id || (!target.is_merchant && !target.is_rider)) return error("Only merchant and rider accounts can be managed here.", 403);
+  if (target.has_pending_invitation) return error("Accept or replace the pending invitation before changing account status.", 409);
+  if (status === "inactive" && target.is_rider && target.has_active_delivery) return error("Reassign or complete the rider's active deliveries before deactivating this account.", 409);
+  if (target.account_status === status) return json({ ok: true, status });
+
+  const now = new Date().toISOString();
+  const statements = [env.DB.prepare("UPDATE users SET account_status = ?, updated_at = ? WHERE id = ? AND account_status = ?")
+    .bind(status, now, userId, target.account_status)];
+  if (target.is_merchant) statements.push(env.DB.prepare("UPDATE tenant_memberships SET membership_status = ? WHERE user_id = ?").bind(status, userId));
+  if (target.is_rider) statements.push(env.DB.prepare("UPDATE rider_profiles SET rider_status = ?, updated_at = ? WHERE user_id = ?").bind(status, now, userId));
+  if (status === "inactive") statements.push(env.DB.prepare("DELETE FROM user_sessions WHERE user_id = ?").bind(userId));
+  statements.push(env.DB.prepare(`
+    INSERT INTO platform_audit_logs (id,tenant_id,actor_user_id,action,entity_type,entity_id,details_json,created_at)
+    VALUES (?,COALESCE((SELECT tenant_id FROM tenant_memberships WHERE user_id = ? LIMIT 1),
+      (SELECT tenant_id FROM rider_profiles WHERE user_id = ? LIMIT 1)),?,?,'user',?,?,?)
+  `).bind(uuid(), userId, userId, actor.id, `user.${status}`, userId,
+    JSON.stringify({ previousStatus: target.account_status, status }), now));
+  const results = await env.DB.batch(statements);
+  if (!results[0].meta.changes) return error("The user status changed before this update completed. Refresh and try again.", 409);
+  return json({ ok: true, status });
+}
+
+async function renewAdminUserInvitation(request, env, actor, userId) {
+  if (actor.role !== "admin") return error("Platform administrator access required.", 403);
+  const invitation = await env.DB.prepare(`
+    SELECT i.id,i.tenant_id,i.user_id,'merchant' AS role
+    FROM merchant_invitations i WHERE i.user_id = ? AND i.accepted_at IS NULL
+    UNION ALL
+    SELECT i.id,i.tenant_id,i.user_id,'rider' AS role
+    FROM rider_invitations i WHERE i.user_id = ? AND i.accepted_at IS NULL
+    LIMIT 1
+  `).bind(userId, userId).first();
+  if (!invitation) return error("No pending merchant or rider invitation exists for this account.", 404);
+
+  const token = `${crypto.randomUUID()}${crypto.randomUUID().replaceAll("-", "")}`;
+  const tokenHash = await digest(token);
+  const now = new Date().toISOString();
+  const expiresAt = new Date(Date.now() + 7 * 86400000).toISOString();
+  const table = invitation.role === "merchant" ? "merchant_invitations" : "rider_invitations";
+  const result = await env.DB.batch([
+    env.DB.prepare(`UPDATE ${table} SET token_hash = ?, expires_at = ?, created_by = ?, created_at = ? WHERE id = ? AND accepted_at IS NULL`)
+      .bind(tokenHash, expiresAt, actor.id, now, invitation.id),
+    env.DB.prepare(`
+      INSERT INTO platform_audit_logs (id,tenant_id,actor_user_id,action,entity_type,entity_id,details_json,created_at)
+      SELECT ?, ?, ?, ?, 'user', ?, ?, ? WHERE EXISTS (
+        SELECT 1 FROM ${table} WHERE id = ? AND token_hash = ? AND accepted_at IS NULL
+      )
+    `).bind(uuid(), invitation.tenant_id, actor.id, `${invitation.role}.invitation_renewed`,
+      userId, JSON.stringify({ invitationId: invitation.id, expiresAt }), now, invitation.id, tokenHash),
+  ]);
+  if (!result[0].meta.changes) return error("The invitation changed before it could be renewed. Refresh and try again.", 409);
+  const configuredOrigin = String(env.APP_ORIGIN || request.headers.get("origin") || new URL(request.url).origin).split(",")[0].trim();
+  const baseUrl = invitation.role === "merchant" ? "merchantInvite" : "riderInvite";
+  return json({ invitation: {
+    expiresAt,
+    inviteUrl: `${configuredOrigin}/#${baseUrl}=${encodeURIComponent(token)}`,
+  } });
 }
 
 async function updateTenantStatus(request, env, user, tenantId) {
@@ -1573,6 +1801,9 @@ async function routeApi(request, env) {
   if (path === "/api/auth/merchant-invitations/accept" && request.method === "POST") {
     return acceptMerchantInvitation(request, env);
   }
+  if (path === "/api/auth/password-reset/accept" && request.method === "POST") {
+    return acceptPasswordReset(request, env);
+  }
 
   if (path === "/api/merchant/billing" && request.method === "GET") {
     const user = await authenticate(request, env);
@@ -1663,10 +1894,50 @@ async function routeApi(request, env) {
     return adminSubscriptions(env, user);
   }
 
+  if (path === "/api/admin/billing/invoices" && request.method === "GET") {
+    const user = await authenticate(request, env);
+    if (!user) return error("Sign in required.", 401);
+    return adminInvoices(env, user);
+  }
+
+  const invoiceAdjustment = path.match(/^\/api\/admin\/billing\/invoices\/([0-9a-f-]+)\/adjustments$/i);
+  if (invoiceAdjustment && request.method === "POST") {
+    const user = await authenticate(request, env);
+    if (!user) return error("Sign in required.", 401);
+    return adjustInvoice(request, env, user, invoiceAdjustment[1]);
+  }
+
   if (path === "/api/admin/restaurants" && request.method === "GET") {
     const user = await authenticate(request, env);
     if (!user) return error("Sign in required.", 401);
     return adminTenants(env, user);
+  }
+
+  if (path === "/api/admin/users" && request.method === "GET") {
+    const user = await authenticate(request, env);
+    if (!user) return error("Sign in required.", 401);
+    return adminUsers(env, user);
+  }
+
+  const adminUser = path.match(/^\/api\/admin\/users\/([0-9a-f-]+)$/i);
+  if (adminUser && request.method === "PATCH") {
+    const user = await authenticate(request, env);
+    if (!user) return error("Sign in required.", 401);
+    return updateAdminUserStatus(request, env, user, adminUser[1]);
+  }
+
+  const renewUserInvitation = path.match(/^\/api\/admin\/users\/([0-9a-f-]+)\/invitation$/i);
+  if (renewUserInvitation && request.method === "POST") {
+    const user = await authenticate(request, env);
+    if (!user) return error("Sign in required.", 401);
+    return renewAdminUserInvitation(request, env, user, renewUserInvitation[1]);
+  }
+
+  const merchantPasswordReset = path.match(/^\/api\/admin\/users\/([0-9a-f-]+)\/password-reset$/i);
+  if (merchantPasswordReset && request.method === "POST") {
+    const user = await authenticate(request, env);
+    if (!user) return error("Sign in required.", 401);
+    return createMerchantPasswordReset(request, env, user, merchantPasswordReset[1]);
   }
 
   if (path === "/api/admin/restaurants" && request.method === "POST") {
@@ -1808,16 +2079,29 @@ async function routeApi(request, env) {
 
 export default {
   async scheduled(_controller, env, ctx) {
-    ctx.waitUntil(processBillingCycles(env).then((summary) => {
-      console.log("FoodHub billing cycle run completed", summary);
-    }));
+    const ownsDatabase = Boolean(env.HYPERDRIVE?.connectionString);
+    const db = ownsDatabase ? createPostgresDatabase(env.HYPERDRIVE.connectionString) : env.DB;
+    ctx.waitUntil(processBillingCycles({ ...env, DB: db })
+      .then((summary) => console.log("FoodHub billing cycle run completed", summary))
+      .catch((cause) => console.error("FoodHub billing cycle failed", cause))
+      .finally(() => ownsDatabase ? db.close() : undefined));
   },
   async fetch(request, env) {
-    if (new URL(request.url).pathname.startsWith("/api/")) {
-      try { return await routeApi(request, env); }
+    const pathname = new URL(request.url).pathname;
+    if (pathname === "/api/health" && request.method === "GET") return json({ status: "ok" });
+    if (pathname.startsWith("/api/")) {
+      let db;
+      let ownsDatabase = false;
+      try {
+        ownsDatabase = Boolean(env.HYPERDRIVE?.connectionString);
+        db = ownsDatabase ? createPostgresDatabase(env.HYPERDRIVE.connectionString) : env.DB;
+        return await routeApi(request, { ...env, DB: db });
+      }
       catch (cause) {
         console.error("FoodHub API error", cause);
         return error("The request could not be completed.", 500);
+      } finally {
+        if (ownsDatabase && db) await db.close();
       }
     }
     const assetResponse = await env.ASSETS.fetch(request);

@@ -221,18 +221,6 @@ function addOneMonth(date) {
   return result;
 }
 
-function formatInvoiceDate(value) {
-  const date = getValidDate(value);
-
-  if (!date) return value || "";
-
-  return date.toLocaleDateString("en-PH", {
-    month: "short",
-    day: "2-digit",
-    year: "numeric",
-  });
-}
-
 /* -------------------------------------------------------
    INVOICE HELPERS
 ------------------------------------------------------- */

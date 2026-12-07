@@ -453,6 +453,45 @@
   margin: 16px 0 0;
 }
 
+.user-invitation-tools {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.user-invitation-link {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  background: #f7f9fc;
+  border: 1px solid #e7ebf0;
+  border-radius: 8px;
+}
+
+.user-invitation-link label {
+  display: grid;
+  gap: 6px;
+  color: #56647a;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.user-invitation-link input {
+  width: 100%;
+  min-width: 0;
+  padding: 9px;
+  border: 1px solid #d7dee8;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 11px;
+}
+
+.user-invitation-link small {
+  color: #778398;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
 @media (max-width: 1000px) {
   .users-summary-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -1,5 +1,5 @@
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import {
   CreditCard,
   Wallet,
@@ -265,9 +265,7 @@ function getInvoiceAmount(invoice) {
 function DemoSubscriptionBilling({
   merchantEmail = "merchant@foodhub.com",
 }) {
-  const [normalizedEmail, setNormalizedEmail] = useState(
-    () => resolveMerchantEmail(merchantEmail)
-  );
+  const normalizedEmail = useMemo(() => resolveMerchantEmail(merchantEmail), [merchantEmail]);
 
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [subscription, setSubscription] = useState(null);
@@ -288,7 +286,7 @@ function DemoSubscriptionBilling({
      LOAD DATA
   ------------------------------------------------------- */
 
-  function loadSettings() {
+  const loadSettings = useCallback(() => {
     const saved = readStorage(SETTINGS_KEY, null);
 
     if (saved && typeof saved === "object") {
@@ -297,9 +295,9 @@ function DemoSubscriptionBilling({
         ...saved,
       });
     }
-  }
+  }, []);
 
-  function loadPaymentHistory() {
+  const loadPaymentHistory = useCallback(() => {
     const payments = readStorage(PAYMENTS_KEY, []);
 
     if (!Array.isArray(payments)) {
@@ -319,9 +317,9 @@ function DemoSubscriptionBilling({
       );
 
     setPaymentHistory(merchantPayments);
-  }
+  }, [normalizedEmail]);
 
-  function loadInvoices() {
+  const loadInvoices = useCallback(() => {
     const savedInvoices = readStorage(INVOICES_KEY, []);
 
     if (!Array.isArray(savedInvoices)) {
@@ -343,9 +341,9 @@ function DemoSubscriptionBilling({
       });
 
     setInvoices(merchantInvoices);
-  }
+  }, [normalizedEmail]);
 
-  function loadSubscription() {
+  const loadSubscription = useCallback(() => {
     const savedSubscriptions = readStorage(
       SUBSCRIPTIONS_KEY,
       {}
@@ -380,31 +378,17 @@ function DemoSubscriptionBilling({
     );
 
     setSubscription(matching || null);
-  }
+  }, [normalizedEmail]);
 
-  function reloadAllData() {
-    const resolvedEmail = resolveMerchantEmail(merchantEmail);
-
-    if (resolvedEmail !== normalizedEmail) {
-      setNormalizedEmail(resolvedEmail);
-      return;
-    }
-
+  const reloadAllData = useCallback(() => {
     loadSettings();
     loadPaymentHistory();
     loadInvoices();
     loadSubscription();
-  }
+  }, [loadSettings, loadPaymentHistory, loadInvoices, loadSubscription]);
 
   useEffect(() => {
-    const resolvedEmail = resolveMerchantEmail(merchantEmail);
-
-    if (resolvedEmail !== normalizedEmail) {
-      setNormalizedEmail(resolvedEmail);
-      return;
-    }
-
-    reloadAllData();
+    const initialLoad = window.setTimeout(reloadAllData, 0);
 
     function handleStorageChange(event) {
       if (
@@ -434,6 +418,7 @@ function DemoSubscriptionBilling({
     );
 
     return () => {
+      window.clearTimeout(initialLoad);
       window.removeEventListener("storage", handleStorageChange);
       window.removeEventListener("focus", reloadAllData);
       document.removeEventListener(
@@ -441,7 +426,7 @@ function DemoSubscriptionBilling({
         handleVisibilityChange
       );
     };
-  }, [normalizedEmail, merchantEmail]);
+  }, [reloadAllData]);
 
   /* -------------------------------------------------------
      SELECT CURRENT INVOICE
@@ -581,22 +566,21 @@ function DemoSubscriptionBilling({
   ------------------------------------------------------- */
 
   useEffect(() => {
-    setPaymentAmount(amountDue.toFixed(2));
+    const timer = window.setTimeout(() => setPaymentAmount(amountDue.toFixed(2)), 0);
+    return () => window.clearTimeout(timer);
   }, [amountDue, currentInvoiceNumber]);
 
   useEffect(() => {
-    if (isPaymentPending) {
-      setPaymentSubmitted(true);
-      setPaymentMessage(
-        "Your payment submission is awaiting administrator verification."
-      );
-    } else if (isInvoicePaid) {
-      setPaymentSubmitted(false);
-      setPaymentMessage("");
-    } else {
-      setPaymentSubmitted(false);
-      setPaymentMessage("");
-    }
+    const timer = window.setTimeout(() => {
+      if (isPaymentPending) {
+        setPaymentSubmitted(true);
+        setPaymentMessage("Your payment submission is awaiting administrator verification.");
+      } else {
+        setPaymentSubmitted(false);
+        setPaymentMessage("");
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [isPaymentPending, isInvoicePaid, currentInvoiceNumber]);
 
   /* -------------------------------------------------------
@@ -1365,6 +1349,8 @@ function LiveSubscriptionBilling() {
   }
 
   const subscription = billing?.subscription;
+  const tenantStatus = billing?.tenantStatus;
+  const subscriptionStatus = subscription?.status;
   const paymentSettings = billing?.paymentSettings;
   const invoices = billing?.invoices || [];
   const periodEnd = (date) => date ? addDays(parseLocalDate(date), -1) : null;
@@ -1381,6 +1367,20 @@ function LiveSubscriptionBilling() {
 
       {loading && <p className="billing-demo-note">Loading billing information…</p>}
       {errorMessage && <p className="billing-error" role="alert">{errorMessage}</p>}
+      {(tenantStatus && tenantStatus !== "active") || subscriptionStatus === "suspended" || subscriptionStatus === "past_due" || subscriptionStatus === "payment_due" ? (
+        <section className="billing-platform-status-note" role="status">
+          <strong>{tenantStatus && tenantStatus !== "active"
+            ? "Storefront status: " + tenantStatus
+            : "Subscription status: " + subscriptionStatus}</strong>
+          <p>{tenantStatus === "suspended" || subscriptionStatus === "suspended"
+            ? "Customers cannot place orders while this restaurant or subscription is suspended. Review overdue invoices or contact FoodHub support."
+            : tenantStatus === "closed"
+              ? "This restaurant is closed and cannot accept customer orders."
+              : tenantStatus && tenantStatus !== "active"
+                ? "The restaurant is still pending activation and is not visible to customers."
+                : "Payment is due. Submit payment for the outstanding invoice to avoid an interruption to customer orders."}</p>
+        </section>
+      ) : null}
 
       {!loading && !errorMessage && !subscription && (
         <section className="billing-panel">

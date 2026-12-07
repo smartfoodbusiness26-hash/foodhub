@@ -406,3 +406,79 @@
   color: #667085;
   font-size: 12px;
 }
+
+.billing-adjustment-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+  padding: 16px;
+  background: #f7f9fc;
+  border: 1px solid #e7ebf0;
+  border-radius: 10px;
+}
+
+.billing-adjustment-form > div:first-child,
+.billing-adjustment-help,
+.billing-adjustment-actions {
+  grid-column: 1 / -1;
+}
+
+.billing-adjustment-form > div:first-child p,
+.billing-adjustment-help {
+  margin: 5px 0 0;
+  color: #667085;
+  font-size: 12px;
+}
+
+.billing-adjustment-form label {
+  display: grid;
+  gap: 6px;
+  color: #344054;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.billing-adjustment-form input {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #d7dee8;
+  border-radius: 7px;
+  background: #fff;
+  font: inherit;
+}
+
+.billing-adjustment-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.subscription-status.unpaid,
+.subscription-status.payment_due {
+  background: #fff4e5;
+  color: #9b650f;
+}
+
+.subscription-status.overdue,
+.subscription-status.past_due {
+  background: #ffeded;
+  color: #b42318;
+}
+
+.subscription-status.paid {
+  background: #e8f8ef;
+  color: #16804f;
+}
+
+@media (max-width: 650px) {
+  .billing-adjustment-form {
+    grid-template-columns: 1fr;
+  }
+
+  .billing-adjustment-form > div:first-child,
+  .billing-adjustment-help,
+  .billing-adjustment-actions {
+    grid-column: auto;
+  }
+}

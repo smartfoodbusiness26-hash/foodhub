@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FoodHub Production Admin Setup</title>
+    <style>
+      :root { color-scheme: light; font-family: system-ui, sans-serif; background: #f5f7fb; color: #172033; }
+      body { margin: 0; padding: 32px 16px; }
+      main { max-width: 680px; margin: auto; padding: 28px; border: 1px solid #dce2ed; border-radius: 16px; background: white; box-shadow: 0 12px 36px #17203312; }
+      h1 { margin-top: 0; font-size: 1.6rem; }
+      p { line-height: 1.5; color: #4b5568; }
+      .notice { padding: 12px 14px; border-radius: 10px; background: #eff6ff; color: #1e3a8a; }
+      label { display: block; margin: 16px 0; font-weight: 600; }
+      input, textarea { display: block; box-sizing: border-box; width: 100%; margin-top: 6px; padding: 11px 12px; border: 1px solid #c8cfdb; border-radius: 8px; font: inherit; }
+      textarea { min-height: 190px; font-family: ui-monospace, monospace; font-size: .9rem; }
+      button { margin: 8px 8px 0 0; padding: 10px 15px; border: 0; border-radius: 8px; background: #155eef; color: white; font: inherit; font-weight: 650; cursor: pointer; }
+      button.secondary { background: #e8edf5; color: #172033; }
+      button:disabled { opacity: .6; cursor: wait; }
+      #message { min-height: 1.5em; font-weight: 600; }
+      .small { font-size: .9rem; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Create the first FoodHub administrator</h1>
+      <p class="notice">This page works locally in your browser. It hashes the password on this device and makes SQL for your Supabase Postgres database. It does not send the password over the network.</p>
+      <form id="admin-form">
+        <label>Administrator full name<input id="full-name" autocomplete="name" maxlength="120" required /></label>
+        <label>Administrator email<input id="email" type="email" autocomplete="email" maxlength="254" required /></label>
+        <label>Password<input id="password" type="password" autocomplete="new-password" minlength="12" maxlength="1024" required /></label>
+        <label>Confirm password<input id="confirm-password" type="password" autocomplete="new-password" minlength="12" maxlength="1024" required /></label>
+        <button id="generate" type="submit">Generate setup SQL</button>
+      </form>
+      <p id="message" role="status" aria-live="polite"></p>
+      <label for="sql" id="sql-label" hidden>SQL to run once in the Supabase SQL Editor<textarea id="sql" readonly spellcheck="false"></textarea></label>
+      <button id="copy" type="button" class="secondary" hidden>Copy SQL</button>
+      <button id="clear" type="button" class="secondary" hidden>Clear</button>
+      <p class="small">After running the SQL, sign in to FoodHub with the email and password you entered. Never use the local demo credentials in production.</p>
+    </main>
+    <script>
+      const form = document.querySelector("#admin-form");
+      const message = document.querySelector("#message");
+      const sqlField = document.querySelector("#sql");
+      const sqlLabel = document.querySelector("#sql-label");
+      const copyButton = document.querySelector("#copy");
+      const clearButton = document.querySelector("#clear");
+      const generateButton = document.querySelector("#generate");
+      const encoder = new TextEncoder();
+
+      function quoteSql(value) {
+        return `'${String(value).replaceAll("'", "''")}'`;
+      }
+
+      function toHex(bytes) {
+        return [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+      }
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const name = document.querySelector("#full-name").value.trim();
+        const email = document.querySelector("#email").value.trim().toLowerCase();
+        const password = document.querySelector("#password").value;
+        const confirmation = document.querySelector("#confirm-password").value;
+        if (!name || name.length > 120) { message.textContent = "Enter a valid name (up to 120 characters)."; return; }
+        if (password.length < 12 || password.length > 1024) { message.textContent = "Use a password between 12 and 1024 characters."; return; }
+        if (password !== confirmation) { message.textContent = "The passwords do not match."; return; }
+        if (!crypto?.subtle || !crypto?.getRandomValues) { message.textContent = "Secure browser cryptography is unavailable. Open this page from localhost or HTTPS."; return; }
+
+        generateButton.disabled = true;
+        message.textContent = "Hashing the password locally…";
+        try {
+          const userId = crypto.randomUUID();
+          const salt = toHex(crypto.getRandomValues(new Uint8Array(16)));
+          const iterations = 210000;
+          const key = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
+          const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: encoder.encode(salt), iterations }, key, 256);
+          const passwordHash = `pbkdf2-sha256$${iterations}$${salt}$${toHex(new Uint8Array(bits))}`;
+          sqlField.value = `INSERT INTO users (id, email, password_hash, full_name, account_status)\nVALUES (${quoteSql(userId)}, ${quoteSql(email)}, ${quoteSql(passwordHash)}, ${quoteSql(name)}, 'active');\n\nINSERT INTO platform_admins (user_id, admin_role)\nVALUES (${quoteSql(userId)}, 'super_admin');`;
+          document.querySelector("#password").value = "";
+          document.querySelector("#confirm-password").value = "";
+          sqlLabel.hidden = false;
+          copyButton.hidden = false;
+          clearButton.hidden = false;
+          message.textContent = "SQL is ready. The password fields were cleared. Copy the SQL into the Supabase SQL Editor once.";
+        } catch {
+          message.textContent = "Could not create the password hash. Use a current browser and open this page from localhost or HTTPS.";
+        } finally {
+          generateButton.disabled = false;
+        }
+      });
+
+      copyButton.addEventListener("click", async () => {
+        try { await navigator.clipboard.writeText(sqlField.value); message.textContent = "SQL copied. Paste it into the Supabase SQL Editor."; }
+        catch { sqlField.focus(); sqlField.select(); message.textContent = "Select and copy the SQL, then paste it into the Supabase SQL Editor."; }
+      });
+
+      clearButton.addEventListener("click", () => {
+        sqlField.value = "";
+        sqlLabel.hidden = true;
+        copyButton.hidden = true;
+        clearButton.hidden = true;
+        form.reset();
+        message.textContent = "The generated SQL was cleared from this page.";
+      });
+    </script>
+  </body>
+</html>

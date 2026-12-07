@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ShoppingBag,
   Clock,
@@ -118,8 +118,7 @@ function Dashboard({ onNavigate }) {
 
   const today = new Date();
 
-  const todayOrders = useMemo(() => {
-    return orders.filter((order) => {
+  const todayOrders = orders.filter((order) => {
       const orderDate = getOrderDate(order);
 
       return (
@@ -129,7 +128,6 @@ function Dashboard({ onNavigate }) {
         orderDate.getDate() === today.getDate()
       );
     });
-  }, [orders]);
 
   const validOrders = todayOrders.filter((order) => {
     const status = getOrderStatus(order).toLowerCase();

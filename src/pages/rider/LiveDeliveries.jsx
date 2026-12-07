@@ -23,9 +23,12 @@ export default function LiveDeliveries({ variant = "deliveries" }) {
   }, []);
 
   useEffect(() => {
-    refresh();
+    const initialLoad = window.setTimeout(refresh, 0);
     const timer = window.setInterval(refresh, 15000);
-    return () => window.clearInterval(timer);
+    return () => {
+      window.clearTimeout(initialLoad);
+      window.clearInterval(timer);
+    };
   }, [refresh]);
 
   async function updateStatus(delivery, status) {

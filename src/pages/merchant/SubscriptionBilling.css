@@ -491,6 +491,24 @@
   border-radius: 9px;
 }
 
+.billing-platform-status-note {
+  padding: 14px 16px;
+  color: #8c341d;
+  background: #fff4e5;
+  border: 1px solid #f2d2a7;
+  border-radius: 9px;
+}
+
+.billing-platform-status-note strong {
+  text-transform: capitalize;
+}
+
+.billing-platform-status-note p {
+  margin: 5px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 .live-invoice {
   padding: 16px;
   border: 1px solid #e6e9ef;

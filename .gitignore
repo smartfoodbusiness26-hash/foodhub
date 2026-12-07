@@ -11,6 +11,10 @@ node_modules
 dist
 dist-ssr
 *.local
+.dev.vars*
+.cloudflare-auth
+.wrangler/
+deployment/*.zip
 
 # Editor directories and files
 .vscode/*

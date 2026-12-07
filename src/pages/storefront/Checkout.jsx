@@ -3,7 +3,6 @@ import { useState } from "react";
 import {
   MapPin,
   User,
-  Phone,
   Wallet,
   Banknote,
   ArrowLeft,

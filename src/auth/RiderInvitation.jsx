@@ -21,7 +21,7 @@ export default function RiderInvitation({ token, onAccepted }) {
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || "Invitation could not be accepted.");
-      onAccepted(payload.user);
+      onAccepted({ ...payload.user, accessToken: payload.accessToken });
     } catch (error) {
       setMessage(error.message || "Invitation could not be accepted.");
     } finally {

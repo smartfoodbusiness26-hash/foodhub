@@ -379,23 +379,24 @@ function Orders() {
 
   // Automatically open the order selected from the Dashboard.
   useEffect(() => {
-    const selectedOrderId = sessionStorage.getItem(SELECTED_ORDER_KEY);
+    const timer = window.setTimeout(() => {
+      const selectedOrderId = sessionStorage.getItem(SELECTED_ORDER_KEY);
+      if (!selectedOrderId) return;
 
-    if (!selectedOrderId) return;
+      const matchingOrder = orders.find(
+        (order) =>
+          String(order.id) === selectedOrderId ||
+          String(order.sourceOrderNumber || "") === selectedOrderId
+      );
 
-    const matchingOrder = orders.find(
-      (order) =>
-        String(order.id) === selectedOrderId ||
-        String(order.sourceOrderNumber || "") === selectedOrderId
-    );
-
-    if (matchingOrder) {
-      setSelectedOrder(matchingOrder);
-      setFilter("All");
-      setSearch("");
-    }
-
-    sessionStorage.removeItem(SELECTED_ORDER_KEY);
+      if (matchingOrder) {
+        setSelectedOrder(matchingOrder);
+        setFilter("All");
+        setSearch("");
+      }
+      sessionStorage.removeItem(SELECTED_ORDER_KEY);
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [orders]);
 
   useEffect(() => {

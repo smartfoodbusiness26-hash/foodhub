@@ -1,0 +1,4 @@
+project_id = "bonyquvaqgwqrsaznjwf"
+
+[functions.foodhub-api]
+verify_jwt = false

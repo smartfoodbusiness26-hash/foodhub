@@ -72,7 +72,7 @@ function Login({ onLogin }) {
         setError(result.error || "Sign in failed.");
         return;
       }
-      onLogin?.({ email: result.user.email, role: result.user.role, fullName: result.user.full_name });
+      onLogin?.({ email: result.user.email, role: result.user.role, fullName: result.user.full_name, accessToken: result.accessToken });
     } catch {
       setError("FoodHub could not reach the server. Please try again.");
     }

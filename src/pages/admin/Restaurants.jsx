@@ -249,7 +249,10 @@ function LiveRestaurants() {
     }
   }, []);
 
-  useEffect(() => { refresh(); }, [refresh]);
+  useEffect(() => {
+    const timer = window.setTimeout(refresh, 0);
+    return () => window.clearTimeout(timer);
+  }, [refresh]);
 
   async function createRestaurant(event) {
     event.preventDefault();

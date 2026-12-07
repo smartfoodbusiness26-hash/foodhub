@@ -1,10 +1,9 @@
 
-import React, { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   Save,
   RefreshCw,
   DollarSign,
-  Percent,
   Truck,
   CheckCircle,
   AlertCircle,
@@ -39,10 +38,6 @@ export default function PlatformPricing() {
   const [settings, setSettings] = useState(readSettings);
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState("success");
-
-  useEffect(() => {
-    setSettings(readSettings());
-  }, []);
 
   const updateField = (field, value) => {
     setSettings((previous) => ({

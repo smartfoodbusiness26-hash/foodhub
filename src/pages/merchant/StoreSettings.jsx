@@ -389,16 +389,6 @@ function DemoStoreSettings() {
           <RestaurantMap
             latitude={settings.restaurantLatitude}
             longitude={settings.restaurantLongitude}
-            onLocationChange={(location) => {
-              updateSetting(
-                "restaurantLatitude",
-                location.latitude
-              );
-              updateSetting(
-                "restaurantLongitude",
-                location.longitude
-              );
-            }}
           />
         </div>
 

@@ -65,7 +65,7 @@ const sampleHistory = [
 ];
 
 function DemoDeliveryHistory() {
-  const [history, setHistory] = useState(sampleHistory);
+  const history = sampleHistory;
   const [search, setSearch] = useState("");
   const [selectedDelivery, setSelectedDelivery] = useState(null);
   const [dateFilter, setDateFilter] = useState("All");

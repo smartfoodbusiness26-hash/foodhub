@@ -24,6 +24,7 @@ import "./App.css";
 import Login from "./auth/Login";
 import RiderInvitation from "./auth/RiderInvitation";
 import MerchantInvitation from "./auth/MerchantInvitation";
+import PasswordReset from "./auth/PasswordReset";
 import Home from "./pages/storefront/Home";
 
 import Restaurants from "./pages/admin/Restaurants";
@@ -408,21 +409,13 @@ function DashboardHome({
   );
 }
 
-function CustomerPlaceholder() {
-  return (
-    <div>
-      <h1>Welcome to FoodHub!</h1>
-      <p>Your customer storefront is not connected yet.</p>
-    </div>
-  );
-}
-
 function App() {
   const [invitation, setInvitation] = useState(() => {
     const params = new URLSearchParams(window.location.hash.slice(1));
     const riderToken = params.get("riderInvite");
     const merchantToken = params.get("merchantInvite");
-    return riderToken ? { type: "rider", token: riderToken } : merchantToken ? { type: "merchant", token: merchantToken } : null;
+    const passwordResetToken = params.get("passwordReset");
+    return riderToken ? { type: "rider", token: riderToken } : merchantToken ? { type: "merchant", token: merchantToken } : passwordResetToken ? { type: "passwordReset", token: passwordResetToken } : null;
   });
   const inviteToken = invitation?.token || "";
   const [activePage, setActivePage] = useState("Overview");
@@ -450,11 +443,13 @@ function App() {
   }, [authChecking, inviteToken]);
 
   function handleLogin(loginData) {
+    if (loginData.accessToken) sessionStorage.setItem("foodhub_session_token", loginData.accessToken);
     setUser(loginData);
     setCurrentPortal(loginData.role);
   }
 
   function handleRiderInvitationAccepted(sessionUser) {
+    if (sessionUser.accessToken) sessionStorage.setItem("foodhub_session_token", sessionUser.accessToken);
     setUser({ email: sessionUser.email, role: sessionUser.role, fullName: sessionUser.full_name });
     setCurrentPortal(sessionUser.role);
     setInvitation(null);
@@ -464,6 +459,7 @@ function App() {
   function handleLogout() {
     if (!(import.meta.env.DEV && import.meta.env.VITE_FOODHUB_DEMO_MODE !== "false")) {
       fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }).catch(() => {});
+      sessionStorage.removeItem("foodhub_session_token");
     }
     setUser(null);
     setCurrentPortal(null);
@@ -480,6 +476,10 @@ function App() {
 
   if (invitation?.type === "rider") return <RiderInvitation token={inviteToken} onAccepted={handleRiderInvitationAccepted} />;
   if (invitation?.type === "merchant") return <MerchantInvitation token={inviteToken} onAccepted={handleRiderInvitationAccepted} />;
+  if (invitation?.type === "passwordReset") return <PasswordReset token={inviteToken} onComplete={() => {
+    setInvitation(null);
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+  }} />;
 
   if (authChecking) {
     return <div role="status" className="auth-loading">Loading your FoodHub session…</div>;

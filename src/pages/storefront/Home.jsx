@@ -15,7 +15,8 @@ import Cart from "./Cart";
 import Checkout from "./Checkout";
 import OrderConfirmation from "./OrderConfirmation";
 import OrderTracking from "./OrderTracking";
-import OrderHistory, { sampleOrders } from "./OrderHistory";
+import OrderHistory from "./OrderHistory";
+import { sampleOrders } from "./orderHistoryData";
 import "./Home.css";
 
 const STORAGE_KEY = "foodhub_customer_orders";
